@@ -25,10 +25,180 @@
 // ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
 // const USER_ID = "ก้อง";
 
+
+
+import { useEffect, useState } from "react";
+
+import type { Equipment } from "./types";
+
+import {
+  loadItems,
+  saveItems
+} from "./data/store";
+
+import {
+  listAvailable,
+  addItem,
+  borrowItem,
+  returnItem,
+  removeItem
+} from "./domain/borrowRules";
+
+import { EquipmentList } from "./components/EquipmentList";
+import { AddForm } from "./components/AddForm";
+
+// ผู้ยืมของแอปนี้
+const USER_ID = "ก้อง";
+
 export default function App() {
+
+  // ==================================
+  // CP2: State สำหรับเก็บข้อมูลอุปกรณ์
+  // ==================================
+
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+
+  // ==================================
+  // CP3: State สำหรับข้อความแจ้งเตือน
+  // ==================================
+
+  const [message, setMessage] = useState("");
+
+  // ==================================
+  // CP4: State สำหรับซ่อนและแสดงฟอร์ม
+  // ==================================
+
+  const [open, setOpen] = useState(true);
+
+  // นับจำนวนอุปกรณ์ที่ว่าง
+  const availableCount = listAvailable(items).length;
+
+  // ==================================
+  // CP2: ยืมอุปกรณ์
+  // ==================================
+
+  function handleBorrow(id: number) {
+    try {
+      const nextItems = borrowItem(items, id, USER_ID);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "เกิดข้อผิดพลาด"
+      );
+    }
+  }
+
+  // ==================================
+  // CP2: คืนอุปกรณ์
+  // ==================================
+
+  function handleReturn(id: number) {
+    try {
+      const nextItems = returnItem(items, id);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "เกิดข้อผิดพลาด"
+      );
+    }
+  }
+
+  // ==================================
+  // CP2: ลบอุปกรณ์
+  // ==================================
+
+  function handleRemove(id: number) {
+    try {
+      const nextItems = removeItem(items, id);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "เกิดข้อผิดพลาด"
+      );
+    }
+  }
+
+  // ==================================
+  // CP3: เพิ่มอุปกรณ์
+  // ==================================
+
+  function handleAdd(name: string): boolean {
+    try {
+      const nextItems = addItem(items, name);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+
+      setMessage("");
+
+      return true;
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "เกิดข้อผิดพลาด"
+      );
+
+      return false;
+    }
+  }
+
+  // ==================================
+  // CP4: เปลี่ยนชื่อแท็บ Browser
+  // ==================================
+
+  useEffect(() => {
+    document.title = `ว่าง ${availableCount} ชิ้น`;
+  }, [availableCount]);
+
+  // ==================================
+  // แสดงผลหน้าจอ
+  // ==================================
+
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+
+      {/* สรุปจำนวนอุปกรณ์ */}
+      <p>
+        มีอุปกรณ์ {items.length} รายการ · ว่าง {availableCount}
+      </p>
+
+      {/* CP3: แสดงข้อความแจ้งเตือน */}
+      {message && (
+        <p role="alert">
+          {message}
+        </p>
+      )}
+
+      {/* CP4: ปุ่มซ่อนและเปิดฟอร์ม */}
+      <button onClick={() => setOpen(!open)}>
+        {open ? "ซ่อนฟอร์ม" : "เปิดฟอร์ม"}
+      </button>
+
+      {/* CP3 + CP4: แสดงฟอร์มเมื่อ open เป็น true */}
+      {open && (
+        <AddForm onAdd={handleAdd} />
+      )}
+
+      {/* CP2: ส่งข้อมูลและฟังก์ชันไปให้ EquipmentList */}
+      <EquipmentList
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove}
+      />
+
     </main>
   );
 }

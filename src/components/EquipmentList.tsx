@@ -7,6 +7,36 @@
 // CP2
 //   - รับ onBorrow, onReturn, onRemove จาก App แล้วส่งต่อให้ EquipmentRow
 
-export function EquipmentList() {
-  return <ul></ul>;
+
+import type { Equipment } from "../types";
+import { EquipmentRow } from "./EquipmentRow";
+
+// CP1–CP2: กำหนด Props
+interface ListProps {
+  items: Equipment[];
+  onBorrow: (id: number) => void;
+  onReturn: (id: number) => void;
+  onRemove: (id: number) => void;
+}
+
+// CP1–CP2: แสดงรายการอุปกรณ์ทั้งหมด
+export function EquipmentList({
+  items,
+  onBorrow,
+  onReturn,
+  onRemove
+}: ListProps) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <EquipmentRow
+          key={item.id}
+          item={item}
+          onBorrow={onBorrow}
+          onReturn={onReturn}
+          onRemove={onRemove}
+        />
+      ))}
+    </ul>
+  );
 }
